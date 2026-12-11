@@ -45,6 +45,11 @@
   .ldpct { font-family: "Silkscreen", "Courier New", monospace; font-size: 12px; letter-spacing: .12em; color: #B9C6AE; min-height: 1em; }
   #slow { position: absolute; left: 16px; right: 16px; bottom: calc(24px + env(safe-area-inset-bottom)); margin: 0; text-align: center; font-size: 14px; color: #DDE6D3; }
   #slow a { color: #EEF0D6; font-weight: 700; }
+  #slow { display: grid; gap: 10px; justify-items: center; }
+  #slow[hidden] { display: none; }
+  #slowMsg { line-height: 1.5; max-width: 420px; }
+  #slow .acts { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  #retry { font: inherit; font-weight: 800; border: 0; border-radius: 999px; padding: 10px 18px; background: #EEF0D6; color: #24452A; }
   /* ---- printer bluetooth (Web Bluetooth harus di halaman paling luar) ---- */
   #pr { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; padding: 16px; background: rgba(0,0,0,.5); }
   #pr[hidden], #sh[hidden], #pn[hidden] { display: none; }
@@ -67,7 +72,7 @@
   <div class="tartbox"><div class="tshadow"></div><img class="tart" src="tart.webp" alt="Egg tart Amarella"></div>
   <div class="ld"><div class="ldtxt">NOW LOADING<span id="dots"></span></div>
     <div class="bar" aria-hidden="true"><div class="cells" id="cells"></div></div><div class="ldpct" id="pct">0%</div></div>
-  <p id="slow" hidden>Belum muncul? <a id="direct" href="#" target="_top">Buka aplikasi langsung</a></p>
+  <div id="slow" hidden><span id="slowMsg">Belum muncul?</span><div class="acts"><button type="button" id="retry">Coba lagi</button><a id="direct" href="#" target="_top">Buka aplikasi langsung</a></div></div>
 </div>
 <iframe id="app" title="Amarella Produksi" allow="clipboard-write"></iframe>
 <div id="sh" hidden role="dialog" aria-modal="true" aria-labelledby="shT" class="ovl"><div class="box">
@@ -111,7 +116,22 @@
   }
   window.addEventListener("message", function (e) { var m = e.data; if (m && typeof m === "object" && m.amr === "ready" && okOrigin(e.origin)) finishLoading(); });
   f.addEventListener("load", function () { setTimeout(finishLoading, 12000); });
-  setTimeout(function () { if (!done) document.getElementById("slow").hidden = false; }, 15000);
+  /* Coba ulang otomatis: server Google kadang tidak menjawab (loading berhenti di 90%). Tiap 25 detik muat ulang aplikasi,
+   * maksimal 4 kali; setelah itu tampilkan penjelasan + tombol Coba lagi. */
+  var tries = 1, MAXTRY = 4, slow = document.getElementById("slow"), slowMsg = document.getElementById("slowMsg"), retryT = null;
+  function reloadApp() { if (done) return; tries++; prog = Math.min(prog, 60); paintLd(); f.src = APP_URL + "?r=" + Date.now(); }
+  function watch() {
+    clearTimeout(retryT);
+    retryT = setTimeout(function () {
+      if (done) return;
+      slow.hidden = false;
+      if (tries < MAXTRY) { slowMsg.textContent = "Server Google belum menjawab. Mencoba lagi otomatis (" + (tries + 1) + "/" + MAXTRY + ")..."; reloadApp(); watch(); }
+      else slowMsg.textContent = "Belum bisa terhubung ke server aplikasi. Cek internet tablet (WiFi / data). Kalau internet normal, kemungkinan server Google sedang gangguan: tunggu beberapa menit lalu tekan Coba lagi.";
+    }, 25000);
+  }
+  setTimeout(function () { if (!done && tries === 1) { slow.hidden = false; slowMsg.textContent = "Memuat agak lama..."; } }, 12000);
+  document.getElementById("retry").onclick = function () { tries = 0; slowMsg.textContent = "Mencoba lagi..."; reloadApp(); watch(); };
+  watch();
   paintLd();
   f.src = APP_URL;
 
