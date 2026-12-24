@@ -299,6 +299,9 @@
     app = e.source; appOrigin = e.origin;
     /* Tetap login: token aplikasi disimpan di halaman ini (lebih awet daripada di dalam bingkai Google). */
     if (m.amr === "saveToken") { try { localStorage.setItem("amarella_token", m.token || ""); localStorage.setItem("amarella_user", m.user || ""); } catch (x) { } return; }
+    /* Salinan antrean simpan aplikasi (catatan yang belum terkirim), untuk device yang penyimpanan bingkai Google-nya terhapus. Tanpa PIN. */
+    if (m.amr === "saveQueue") { try { if (/^am_q_[A-Za-z0-9_.-]{0,40}$/.test(m.key || "")) { if (m.data && m.data !== "[]") localStorage.setItem("amarella_" + m.key, String(m.data).slice(0, 400000)); else localStorage.removeItem("amarella_" + m.key); } } catch (x) { } return; }
+    if (m.amr === "getQueue") { var qd = ""; try { if (/^am_q_[A-Za-z0-9_.-]{0,40}$/.test(m.key || "")) qd = localStorage.getItem("amarella_" + m.key) || ""; } catch (x) { } send({ amr: "queue", key: m.key, data: qd }); return; }
     if (m.amr === "clearToken") { try { localStorage.removeItem("amarella_token"); } catch (x) { } return; }
     if (m.amr === "getToken") { var tk = "", us = ""; try { tk = localStorage.getItem("amarella_token") || ""; us = localStorage.getItem("amarella_user") || ""; } catch (x) { } send({ amr: "token", token: tk, user: us }); return; }
     if (m.amr === "hello") { status(); if (bt && bt.getDevices && !connected() && !manualOff) { try { await ensure(); } catch (x) { } } return; }
