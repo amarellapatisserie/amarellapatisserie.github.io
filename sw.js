@@ -1,6 +1,6 @@
 /* Service worker Amarella: membuat situs bisa dipasang sebagai aplikasi. Data selalu diambil langsung dari internet;
  * kalau internet putus, halaman pembuka membuka salinan aplikasi (cache "amarella-app", diisi index.html). */
-const CACHE = "amarella-shell-v12";
+const CACHE = "amarella-shell-v13";
 const FILES = ["/", "/index.html", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/logo.png", "/tart.webp", "/favicon.png"];
 /* Gambar & huruf tampilan baru: supaya tampil juga tanpa internet. */
 const TAMPILAN = ["/tampilan/hanken.woff2", "/tampilan/ikon-bumbu.webp", "/tampilan/ikon-cake.webp", "/tampilan/ikon-cokelat.webp", "/tampilan/ikon-daging.webp", "/tampilan/ikon-gorengan.webp", "/tampilan/ikon-gula.webp", "/tampilan/ikon-jajan.webp", "/tampilan/ikon-keju.webp", "/tampilan/ikon-kemasan.webp", "/tampilan/ikon-kuker.webp", "/tampilan/ikon-lain.webp", "/tampilan/ikon-mentega.webp", "/tampilan/ikon-minum.webp", "/tampilan/ikon-pot.webp", "/tampilan/ikon-risol.webp", "/tampilan/ikon-roti.webp", "/tampilan/ikon-sayur.webp", "/tampilan/ikon-sl.webp", "/tampilan/ikon-susu.webp", "/tampilan/ikon-tart.webp", "/tampilan/ikon-telur.webp", "/tampilan/ikon-tepung.webp", "/tampilan/lemari-bahan.webp", "/tampilan/lemari-jadi.webp", "/tampilan/marcellus.woff2", "/tampilan/pita-hp2.webp"];

@@ -43,7 +43,8 @@
   .cells i { background: #EEF0D6; opacity: 0; transition: opacity .25s steps(2); }
   .cells i.on { opacity: 1; }
   .ldpct { font-family: "Silkscreen", "Courier New", monospace; font-size: 12px; letter-spacing: .12em; color: #B9C6AE; min-height: 1em; }
-  #slow { position: absolute; left: 16px; right: 16px; bottom: calc(24px + env(safe-area-inset-bottom)); margin: 0; text-align: center; font-size: 14px; color: #DDE6D3; }
+  #bawah { position: absolute; left: 16px; right: 16px; bottom: calc(24px + env(safe-area-inset-bottom)); display: grid; gap: 14px; justify-items: center; }
+  #slow { margin: 0; text-align: center; font-size: 14px; color: #DDE6D3; }
   #slow a { color: #EEF0D6; font-weight: 700; }
   #slow { display: grid; gap: 10px; justify-items: center; }
   #slow[hidden] { display: none; }
@@ -52,12 +53,14 @@
   #retry, #offBtn { font: inherit; font-weight: 800; border: 0; border-radius: 999px; padding: 10px 18px; background: #EEF0D6; color: #24452A; }
   /* ---- printer bluetooth (Web Bluetooth harus di halaman paling luar) ---- */
   #pr { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; padding: 16px; background: rgba(0,0,0,.5); }
-  #pr[hidden], #sh[hidden], #pn[hidden] { display: none; }
-  #pn { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; padding: 16px; background: rgba(0,0,0,.5); }
-  #pn .box { background: #fff; color: #16252D; border-radius: 14px; padding: 20px; max-width: 360px; display: grid; gap: 12px; font-size: 15px; }
-  #pn h2 { margin: 0; font-size: 18px; } #pn p { margin: 0; color: #5E6E77; font-size: 14px; }
-  #pn button { font: inherit; font-weight: 700; border-radius: 10px; padding: 14px; border: 1px solid #DCE3E7; background: #fff; color: #16252D; }
-  #pn button.pri { background: #24452A; border-color: #24452A; color: #fff; font-size: 16px; }
+  #pr[hidden], #sh[hidden], #pn[hidden], #fx[hidden], #fixBtn[hidden] { display: none; }
+  #pn, #fx { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; padding: 16px; background: rgba(0,0,0,.5); }
+  #fx { z-index: 12; }
+  #fixBtn { font: inherit; font-weight: 800; min-height: 44px; border-radius: 999px; padding: 10px 18px; border: 1.5px solid #EEF0D6; background: transparent; color: #EEF0D6; }
+  #pn .box, #fx .box { background: #fff; color: #16252D; border-radius: 14px; padding: 20px; max-width: 360px; display: grid; gap: 12px; font-size: 15px; }
+  #pn h2, #fx h2 { margin: 0; font-size: 18px; } #pn p, #fx p { margin: 0; color: #5E6E77; font-size: 14px; }
+  #pn button, #fx button { font: inherit; font-weight: 700; border-radius: 10px; padding: 14px; border: 1px solid #DCE3E7; background: #fff; color: #16252D; }
+  #pn button.pri, #fx button.pri { background: #24452A; border-color: #24452A; color: #fff; font-size: 16px; }
   #sh { position: fixed; inset: 0; z-index: 11; display: grid; place-content: center; padding: 16px; background: rgba(0,0,0,.5); }
   #pr .box, #sh .box { background: #fff; color: #16252D; border-radius: 14px; padding: 20px; max-width: 360px; display: grid; gap: 12px; font-size: 15px; }
   #pr h2, #sh h2 { margin: 0; font-size: 18px; }
@@ -72,7 +75,9 @@
   <div class="tartbox"><div class="tshadow"></div><img class="tart" src="tart.webp" alt="Egg tart Amarella"></div>
   <div class="ld"><div class="ldtxt">NOW LOADING<span id="dots"></span></div>
     <div class="bar" aria-hidden="true"><div class="cells" id="cells"></div></div><div class="ldpct" id="pct">0%</div></div>
+  <div id="bawah">
   <div id="slow" hidden><span id="slowMsg">Belum muncul?</span><div class="acts"><button type="button" id="retry">Coba lagi</button><button type="button" id="offBtn" hidden>Buka tanpa internet</button><a id="direct" href="#" target="_top">Buka aplikasi langsung</a></div></div>
+  <button type="button" id="fixBtn" hidden>Perbaiki Aplikasi</button></div>
 </div>
 <iframe id="app" title="Amarella Produksi" allow="clipboard-write"></iframe>
 <div id="sh" hidden role="dialog" aria-modal="true" aria-labelledby="shT" class="ovl"><div class="box">
@@ -83,6 +88,13 @@
   <button class="pri" id="shGo">Bagikan File</button>
   <button id="shDl">Unduh File</button>
   <button id="shNo">Tutup</button>
+</div></div>
+<div id="fx" hidden role="dialog" aria-modal="true" aria-labelledby="fxT"><div class="box">
+  <h2 id="fxT">Perbaiki Aplikasi?</h2>
+  <p id="fxMsg"></p>
+  <p>Aplikasi dibuka ulang, tidak perlu login lagi. Pesanan di keranjang dan catatan yang belum terkirim <b>tetap aman</b>.</p>
+  <button class="pri" id="fxYa">Ya, Perbaiki</button>
+  <button id="fxTidak">Tidak</button>
 </div></div>
 <div id="pn" hidden role="dialog" aria-modal="true" aria-labelledby="pnT"><div class="box">
   <h2 id="pnT">&#128276; Notifikasi PO</h2>
@@ -114,8 +126,27 @@
     if (done) return; done = true;
     var t = setInterval(function () { prog = Math.min(100, prog + 10); paintLd(); if (prog >= 100) { clearInterval(t); dotsEl.textContent = "..."; setTimeout(function () { if (!done) return; w.classList.add("out"); setTimeout(function () { if (done) w.hidden = true; }, 650); }, 450); } }, 60);
   }
-  window.addEventListener("message", function (e) { var m = e.data; if (m && typeof m === "object" && m.amr === "ready" && okMsg(e)) finishLoading(); });
+  window.addEventListener("message", function (e) { var m = e.data; if (m && typeof m === "object" && m.amr === "ready" && okMsg(e)) { hidup = true; if (fxAuto) fx.hidden = true; finishLoading(); } });
   f.addEventListener("load", function () { setTimeout(finishLoading, 12000); });
+  /* ===== PERBAIKI APLIKASI =====
+   * Ya = halaman ini diambil ulang lalu dibuka lagi; aplikasi kemudian diminta mengganti data sementaranya ("bersih").
+   * Login, antrean (am_q_), keranjang (am_cart_), isian closing (am_cl_) dan salinan untuk tanpa internet TIDAK dihapus di sini. */
+  var hidup = false, fxAuto = false, fx = document.getElementById("fx"), fixBtn = document.getElementById("fixBtn"), FIXK = "amarella_perbaiki", fixing = false;
+  function fxTanya(teks, auto) { fxAuto = !!auto; document.getElementById("fxMsg").textContent = teks; fx.hidden = false; }
+  function fxJalan() {
+    if (fixing) return; fixing = true; fx.hidden = true;
+    done = false; prog = 20; w.hidden = false; w.classList.remove("out"); slow.hidden = false; slowMsg.textContent = "Memperbaiki aplikasi..."; paintLd();
+    try { sessionStorage.setItem(FIXK, "1"); } catch (x) { }
+    var sw = "serviceWorker" in navigator ? navigator.serviceWorker.getRegistration().then(function (r) { return r && r.update(); }).catch(function () { }) : null;
+    var lama = new Promise(function (r) { setTimeout(r, 6000); });
+    Promise.race([Promise.all([sw, fetch("/", { cache: "reload" }).catch(function () { })]), lama]).then(function () { location.reload(); });
+  }
+  document.getElementById("fxYa").onclick = fxJalan;
+  document.getElementById("fxTidak").onclick = function () { fx.hidden = true; };
+  fixBtn.onclick = function () { fxTanya("Pakai ini kalau loading berhenti atau aplikasi tidak terbuka."); };
+  setTimeout(function () { if (!done) fixBtn.hidden = false; }, 5000);
+  /* Layar kosong: halaman Google termuat, tetapi aplikasinya tidak pernah memberi tanda hidup. */
+  var kosongT = null; f.addEventListener("load", function () { clearTimeout(kosongT); kosongT = setTimeout(function () { if (hidup || fixing || !f.getAttribute("src")) return; adaNet().then(function (n) { if (n && !hidup && !fixing) fxTanya("Aplikasi tidak terbuka dengan benar. Perbaiki sekarang?", true); }); }, 20000); });
   /* Coba ulang otomatis: server Google kadang tidak menjawab (loading berhenti di 90%). Tiap 25 detik muat ulang aplikasi,
    * maksimal 4 kali; setelah itu tampilkan penjelasan + tombol Coba lagi. */
   var tries = 1, MAXTRY = 4, slow = document.getElementById("slow"), slowMsg = document.getElementById("slowMsg"), retryT = null;
@@ -152,7 +183,7 @@
   function pantau() { if (OFF) adaNet().then(function (y) { if (y && OFF) send({ amr: "online" }); }); }
   setInterval(pantau, 15000); window.addEventListener("online", function () { setTimeout(pantau, 800); if (!OFF && !done) { tries = 0; reloadApp(); watch(); } });
   function kembaliOnline(pins) {
-    OFF = false; offPins = pins || {}; done = false; tries = 1; prog = 40; w.hidden = false; w.classList.remove("out"); paintLd(); f.removeAttribute("srcdoc"); f.src = APP_URL + "?r=" + Date.now(); watch(); cekSalin();
+    OFF = false; hidup = false; offPins = pins || {}; done = false; tries = 1; prog = 40; w.hidden = false; w.classList.remove("out"); paintLd(); f.removeAttribute("srcdoc"); f.src = APP_URL + "?r=" + Date.now(); watch(); cekSalin();
   }
   offBtn.onclick = function () { bukaOff(); };
   watch();
@@ -342,15 +373,25 @@
     if (m.amr === "kv") {
       if (!KV.test(m.k || "") || String(m.v || "").length > 2000000) return;
       if (!OFF) { lsSet(m.k, m.v); return; }
-      if (/^am_(cart|cl)_/.test(m.k)) { try { var ks = JSON.parse(lsGet("amarella_off_kv") || "[]"); if (ks.indexOf(m.k) < 0) ks.push(m.k); lsSet("amarella_off_kv", JSON.stringify(ks)); if (!lsGet("amarella_off")) lsSet("amarella_off", "am_q_" + lsGet("amarella_user")); } catch (x) { } }
+      if (/^am_(cart|cl|lp)_/.test(m.k)) { try { var ks = JSON.parse(lsGet("amarella_off_kv") || "[]"); if (ks.indexOf(m.k) < 0) ks.push(m.k); lsSet("amarella_off_kv", JSON.stringify(ks)); if (!lsGet("amarella_off")) lsSet("amarella_off", "am_q_" + lsGet("amarella_user")); } catch (x) { } }
       return;
     }
     if (m.amr === "punyaApp") { appSalin().then(function (r) { send({ amr: "appV", v: (r && r.headers.get("x-versi")) || "" }); }); return; }
     if (m.amr === "saveApp") { if (!OFF && window.caches && /AM_OFFLINE/.test(m.html || "")) caches.open(APPC).then(function (c) { return c.put(APPK, new Response(m.html, { headers: { "content-type": "text/html;charset=utf-8", "x-versi": String(m.v) } })); }).then(cekSalin).catch(function () { }); return; }
+    if (m.amr === "perbaiki") {
+      /* Titipan isian yang hanya ada di memori aplikasi: harus benar-benar tersimpan di sini dulu. */
+      var aman = Object.keys(m.kv || {}).every(function (k) {
+        var v = String(m.kv[k] || ""); if (QK.test(k)) { if (v === "[]") return true; lsSet("amarella_" + k, v); return lsGet("amarella_" + k) === v; }
+        if (!/^am_(cart|cl|lp)_/.test(k) || !v) return true; lsSet(k, v); return lsGet(k) === v;
+      });
+      send({ amr: aman ? "perbaikiOk" : "perbaikiTidak" }); if (aman) setTimeout(fxJalan, 300); return;
+    }
+    /* Aplikasi sudah memuat data baru: buang bacaan lama. Salinan aplikasi dan data boot ditimpa sendiri oleh aplikasi. */
+    if (m.amr === "bersihOk") { try { Object.keys(localStorage).filter(function (k) { return /^am_(rc|sering|clf)_/.test(k); }).forEach(function (k) { localStorage.removeItem(k); }); } catch (x) { } return; }
     if (m.amr === "goOnline") { if (OFF) kembaliOnline(m.pins); return; }
     if (m.amr === "clearToken") { try { localStorage.removeItem("amarella_token"); Object.keys(localStorage).filter(function (k) { return /^am_(boot|rc|sering|clf)_|^am_token$/.test(k); }).forEach(function (k) { localStorage.removeItem(k); }); } catch (x) { } ada = false; offBtn.hidden = true; return; }
     if (m.amr === "getToken") { var tk = "", us = ""; try { tk = localStorage.getItem("amarella_token") || ""; us = localStorage.getItem("amarella_user") || ""; } catch (x) { } send({ amr: "token", token: tk, user: us }); return; }
-    if (m.amr === "hello") { status(); if (bt && bt.getDevices && !connected() && !manualOff) { try { await ensure(); } catch (x) { } } return; }
+    if (m.amr === "hello") { status(); if (!OFF) try { if (sessionStorage.getItem(FIXK)) { sessionStorage.removeItem(FIXK); send({ amr: "bersih" }); } } catch (x) { } if (bt && bt.getDevices && !connected() && !manualOff) { try { await ensure(); } catch (x) { } } return; }
     if (m.amr === "connect") { manualOff = false; if (m.all) choose(true); else choose(false); return; }
     if (m.amr === "reconnect") { manualOff = false; try { await ensure(); } catch (x) { choose(false); } return; }
     if (m.amr === "disconnect") { manualOff = true; try { if (dev && dev.gatt.connected) dev.gatt.disconnect(); } catch (x) { } chr = null; state = "off"; status(); return; }
