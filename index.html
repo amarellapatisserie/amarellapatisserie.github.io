@@ -19,7 +19,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
   /* Halaman ini hanya "bingkai": aplikasi aslinya tetap di Google Apps Script. */
   :root { --bg: #F2F4EF; --ink: #1B231B; --muted: #5F6D5D; --accent: #24452A; }
@@ -77,7 +77,7 @@
     <div class="bar" aria-hidden="true"><div class="cells" id="cells"></div></div><div class="ldpct" id="pct">0%</div></div>
   <div id="bawah">
   <div id="slow" hidden><span id="slowMsg">Belum muncul?</span><div class="acts"><button type="button" id="retry">Coba lagi</button><button type="button" id="offBtn" hidden>Buka tanpa internet</button><a id="direct" href="#" target="_top">Buka aplikasi langsung</a></div></div>
-  <button type="button" id="fixBtn" hidden>Perbaiki Aplikasi</button></div>
+  <button type="button" id="fixBtn">Perbaiki Aplikasi</button></div>
 </div>
 <iframe id="app" title="Amarella Produksi" allow="clipboard-write"></iframe>
 <div id="sh" hidden role="dialog" aria-modal="true" aria-labelledby="shT" class="ovl"><div class="box">
@@ -144,7 +144,6 @@
   document.getElementById("fxYa").onclick = fxJalan;
   document.getElementById("fxTidak").onclick = function () { fx.hidden = true; };
   fixBtn.onclick = function () { fxTanya("Pakai ini kalau loading berhenti atau aplikasi tidak terbuka."); };
-  setTimeout(function () { if (!done) fixBtn.hidden = false; }, 5000);
   /* Layar kosong: halaman Google termuat, tetapi aplikasinya tidak pernah memberi tanda hidup. */
   var kosongT = null; f.addEventListener("load", function () { clearTimeout(kosongT); kosongT = setTimeout(function () { if (hidup || fixing || !f.getAttribute("src")) return; adaNet().then(function (n) { if (n && !hidup && !fixing) fxTanya("Aplikasi tidak terbuka dengan benar. Perbaiki sekarang?", true); }); }, 20000); });
   /* Coba ulang otomatis: server Google kadang tidak menjawab (loading berhenti di 90%). Tiap 25 detik muat ulang aplikasi,
