@@ -1,6 +1,6 @@
 /* Service worker Amarella: membuat situs bisa dipasang sebagai aplikasi. Data selalu diambil langsung dari internet;
  * kalau internet putus, halaman pembuka membuka salinan aplikasi (cache "amarella-app", diisi index.html). */
-const CACHE = "amarella-shell-v13";
+const CACHE = "amarella-shell-v14";
 const FILES = ["/", "/index.html", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/logo.png", "/tart.webp", "/favicon.png"];
 /* Gambar & huruf tampilan baru: supaya tampil juga tanpa internet. */
 const TAMPILAN = ["/tampilan/hanken.woff2", "/tampilan/ikon-bumbu.webp", "/tampilan/ikon-cake.webp", "/tampilan/ikon-cokelat.webp", "/tampilan/ikon-daging.webp", "/tampilan/ikon-gorengan.webp", "/tampilan/ikon-gula.webp", "/tampilan/ikon-jajan.webp", "/tampilan/ikon-keju.webp", "/tampilan/ikon-kemasan.webp", "/tampilan/ikon-kuker.webp", "/tampilan/ikon-lain.webp", "/tampilan/ikon-mentega.webp", "/tampilan/ikon-minum.webp", "/tampilan/ikon-pot.webp", "/tampilan/ikon-risol.webp", "/tampilan/ikon-roti.webp", "/tampilan/ikon-sayur.webp", "/tampilan/ikon-sl.webp", "/tampilan/ikon-susu.webp", "/tampilan/ikon-tart.webp", "/tampilan/ikon-telur.webp", "/tampilan/ikon-tepung.webp", "/tampilan/lemari-bahan.webp", "/tampilan/lemari-jadi.webp", "/tampilan/marcellus.woff2", "/tampilan/pita-hp2.webp"];
@@ -16,7 +16,7 @@ self.addEventListener("fetch", e => {
 /* Notifikasi PO dari outlet (push dari server Amarella): tampil walau aplikasi ditutup / sedang di aplikasi lain.
  * Teks diambil dari server (outlet, nomor PO, jumlah barang) memakai alamat push device ini sebagai kunci. */
 const APP_URL = "https://script.google.com/macros/s/AKfycbz87NXrHetM_HHVDJYlCePGfeHrLp0s1o-NY0Ij77QEhhIimOij5jVe_wwH0wp_XFr3/exec";
-/* j.po = PO outlet (tablet produksi); j.beli = PO pembelian (HP bagian belanja). */
+/* j.po = PO outlet (tablet produksi); j.beli = PO pembelian (HP bagian belanja); j.shift = shift orang itu sendiri (HP pribadi). */
 async function poRingkas() {
   try {
     const sub = await self.registration.pushManager.getSubscription(); if (!sub) return null;
@@ -25,9 +25,17 @@ async function poRingkas() {
     clearTimeout(t); const j = await r.json(); return j;
   } catch (e) { return null; }
 }
+const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+async function pribadi() { try { const r = await (await caches.open("amarella-app")).match("/push-jenis"); return !!r && (await r.text()) === "shift"; } catch (e) { return false; } }
+const tampil = (title, body, tag, renotify) => self.registration.showNotification(title, { body, icon: "/icon-192.png", badge: "/favicon.png", tag, renotify, requireInteraction: true, vibrate: [400, 200, 400], data: { url: "/" } });
 self.addEventListener("push", e => {
   e.waitUntil((async () => {
-    const j = await poRingkas(), po = j && j.po, beli = j && j.beli;
+    const j = await poRingkas(), po = j && j.po, beli = j && j.beli, shift = (j && j.shift) || [];
+    /* Tag = shiftnya, jadi shift yang sama tidak berbunyi dua kali di HP yang sama. */
+    for (const s of shift) await tampil("\u{23F0} Shift Mulai Jam " + s.jam.replace(":", "."), HARI[new Date(s.tanggal + "T12:00:00").getDay()] + " \u00b7 " + s.shift + "\nKetuk untuk melihat jadwal.", "shift-" + s.tanggal + "-" + s.jam, false);
+    if (shift.length && !(beli && beli.length)) return;
+    if (j && j.uji) return tampil("\u{23F0} Pengingat Shift Aktif", "HP ini akan mengingatkan Anda 1,5 jam sebelum shift dimulai.", "shift-uji", true);
+    if (j ? j.shift && !beli : await pribadi()) return tampil("\u{23F0} Pengingat Shift", "Ketuk untuk melihat jadwal Anda hari ini.", "shift-umum", true);
     let title = "\u{1F514} ORDER OUTLET MASUK", body = "Ada PO baru dari outlet. Ketuk untuk membuka dan menerima PO.";
     if (po && po.length) {
       const outs = [...new Set(po.map(x => x.outlet))];

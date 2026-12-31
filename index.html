@@ -98,7 +98,7 @@
 </div></div>
 <div id="pn" hidden role="dialog" aria-modal="true" aria-labelledby="pnT"><div class="box">
   <h2 id="pnT">&#128276; Notifikasi PO</h2>
-  <p>Supaya PO dari outlet tetap masuk walau aplikasi ditutup atau sedang membuka aplikasi lain, izinkan notifikasi di device ini.</p>
+  <p id="pnP">Supaya PO dari outlet tetap masuk walau aplikasi ditutup atau sedang membuka aplikasi lain, izinkan notifikasi di device ini.</p>
   <p>Setelah menekan tombol, pilih <b>Izinkan / Allow</b>.</p>
   <button class="pri" id="pnGo">Izinkan notifikasi</button>
   <button id="pnNo">Nanti saja</button>
@@ -200,7 +200,7 @@
   /* ===== NOTIFIKASI PUSH (PO outlet) =====
    * Aplikasi mengirim kunci publik server; halaman ini (pemilik service worker) mendaftar ke layanan push browser
    * lalu mengirim alamat pendaftarannya kembali ke aplikasi untuk disimpan di server. */
-  var pn = document.getElementById("pn"), pnKey = "";
+  var pn = document.getElementById("pn"), pnKey = "", PN_PO = document.getElementById("pnP").textContent;
   function pushOk() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
   function keyBytes(k) { var s = atob(k.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((k.length + 3) % 4)), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
   async function pushSubscribe(key) {
@@ -212,6 +212,8 @@
       send({ amr: "pushSub", endpoint: sub.endpoint });
     } catch (x) { send({ amr: "pushSub", err: String((x && x.message) || x) }); }
   }
+  /* HP pribadi: dibaca sw.js kalau server lambat menjawab, supaya tulisannya tidak pernah "ORDER OUTLET". */
+  function pushJenis(j) { try { caches.open(APPC).then(function (c) { return c.put("/push-jenis", new Response(j || "po")); }).catch(function () { }); } catch (x) { } }
   function pushStart(key, silent) {
     if (!pushOk()) { send({ amr: "pushSub", err: "NOSUPPORT", standalone: standalone() }); return; }
     if (Notification.permission === "granted") { pushSubscribe(key); return; }
@@ -397,7 +399,7 @@
     if (m.amr === "forget") { manualOff = true; try { if (dev && dev.gatt.connected) dev.gatt.disconnect(); if (dev && dev.forget) await dev.forget(); } catch (x) { } dev = null; chr = null; state = "off"; try { localStorage.removeItem("amarella_printer"); } catch (x) { } status(); return; }
     if (m.amr === "install") { if (installEvt) { try { installEvt.prompt(); var c = await installEvt.userChoice; if (c && c.outcome === "accepted") installEvt = null; } catch (x) { } } status(); return; }
     if (m.amr === "share") { sharePdf(m); return; }
-    if (m.amr === "push") { pushStart(m.key, !!m.silent); return; }
+    if (m.amr === "push") { pushJenis(m.jenis); document.getElementById("pnT").innerHTML = m.jenis === "shift" ? "&#128276; Pengingat Shift" : "&#128276; Notifikasi PO"; document.getElementById("pnP").textContent = m.jenis === "shift" ? "Izinkan notifikasi supaya HP ini mengingatkan Anda 1,5 jam sebelum shift dimulai, walau aplikasi ditutup." : PN_PO; pushStart(m.key, !!m.silent); return; }
     if (m.amr === "print") {
       if (!bt) { send({ amr: "printed", ok: false, id: m.id, err: "NOBT" }); return; }
       try { await doPrint(m); }
