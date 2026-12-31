@@ -1,6 +1,6 @@
 /* Service worker Amarella: membuat situs bisa dipasang sebagai aplikasi. Data selalu diambil langsung dari internet;
  * kalau internet putus, halaman pembuka membuka salinan aplikasi (cache "amarella-app", diisi index.html). */
-const CACHE = "amarella-shell-v14";
+const CACHE = "amarella-shell-v15";
 const FILES = ["/", "/index.html", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/logo.png", "/tart.webp", "/favicon.png"];
 /* Gambar & huruf tampilan baru: supaya tampil juga tanpa internet. */
 const TAMPILAN = ["/tampilan/hanken.woff2", "/tampilan/ikon-bumbu.webp", "/tampilan/ikon-cake.webp", "/tampilan/ikon-cokelat.webp", "/tampilan/ikon-daging.webp", "/tampilan/ikon-gorengan.webp", "/tampilan/ikon-gula.webp", "/tampilan/ikon-jajan.webp", "/tampilan/ikon-keju.webp", "/tampilan/ikon-kemasan.webp", "/tampilan/ikon-kuker.webp", "/tampilan/ikon-lain.webp", "/tampilan/ikon-mentega.webp", "/tampilan/ikon-minum.webp", "/tampilan/ikon-pot.webp", "/tampilan/ikon-risol.webp", "/tampilan/ikon-roti.webp", "/tampilan/ikon-sayur.webp", "/tampilan/ikon-sl.webp", "/tampilan/ikon-susu.webp", "/tampilan/ikon-tart.webp", "/tampilan/ikon-telur.webp", "/tampilan/ikon-tepung.webp", "/tampilan/lemari-bahan.webp", "/tampilan/lemari-jadi.webp", "/tampilan/marcellus.woff2", "/tampilan/pita-hp2.webp"];
@@ -27,11 +27,12 @@ async function poRingkas() {
 }
 const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 async function pribadi() { try { const r = await (await caches.open("amarella-app")).match("/push-jenis"); return !!r && (await r.text()) === "shift"; } catch (e) { return false; } }
-const tampil = (title, body, tag, renotify) => self.registration.showNotification(title, { body, icon: "/icon-192.png", badge: "/favicon.png", tag, renotify, requireInteraction: true, vibrate: [400, 200, 400], data: { url: "/" } });
+/* Pengingat shift = notifikasi biasa tanpa suara dan getar (permintaan pemilik 31 Des 2026). silent tidak boleh bersama vibrate (browser menolak). */
+const tampil = (title, body, tag, renotify) => self.registration.showNotification(title, { body, icon: "/icon-192.png", badge: "/favicon.png", tag, renotify, silent: true, data: { url: "/" } });
 self.addEventListener("push", e => {
   e.waitUntil((async () => {
     const j = await poRingkas(), po = j && j.po, beli = j && j.beli, shift = (j && j.shift) || [];
-    /* Tag = shiftnya, jadi shift yang sama tidak berbunyi dua kali di HP yang sama. */
+    /* Tag = shiftnya, jadi shift yang sama tidak muncul dua kali di HP yang sama. */
     for (const s of shift) await tampil("\u{23F0} Shift Mulai Jam " + s.jam.replace(":", "."), HARI[new Date(s.tanggal + "T12:00:00").getDay()] + " \u00b7 " + s.shift + "\nKetuk untuk melihat jadwal.", "shift-" + s.tanggal + "-" + s.jam, false);
     if (shift.length && !(beli && beli.length)) return;
     if (j && j.uji) return tampil("\u{23F0} Pengingat Shift Aktif", "HP ini akan mengingatkan Anda 1,5 jam sebelum shift dimulai.", "shift-uji", true);
