@@ -1,6 +1,6 @@
 /* Service worker Amarella: membuat situs bisa dipasang sebagai aplikasi. Data selalu diambil langsung dari internet;
  * kalau internet putus, halaman pembuka membuka salinan aplikasi (cache "amarella-app", diisi index.html). */
-const CACHE = "amarella-shell-v15";
+const CACHE = "amarella-shell-v16";
 const FILES = ["/", "/index.html", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/logo.png", "/tart.webp", "/favicon.png"];
 /* Gambar & huruf tampilan baru: supaya tampil juga tanpa internet. */
 const TAMPILAN = ["/tampilan/hanken.woff2", "/tampilan/ikon-bumbu.webp", "/tampilan/ikon-cake.webp", "/tampilan/ikon-cokelat.webp", "/tampilan/ikon-daging.webp", "/tampilan/ikon-gorengan.webp", "/tampilan/ikon-gula.webp", "/tampilan/ikon-jajan.webp", "/tampilan/ikon-keju.webp", "/tampilan/ikon-kemasan.webp", "/tampilan/ikon-kuker.webp", "/tampilan/ikon-lain.webp", "/tampilan/ikon-mentega.webp", "/tampilan/ikon-minum.webp", "/tampilan/ikon-pot.webp", "/tampilan/ikon-risol.webp", "/tampilan/ikon-roti.webp", "/tampilan/ikon-sayur.webp", "/tampilan/ikon-sl.webp", "/tampilan/ikon-susu.webp", "/tampilan/ikon-tart.webp", "/tampilan/ikon-telur.webp", "/tampilan/ikon-tepung.webp", "/tampilan/lemari-bahan.webp", "/tampilan/lemari-jadi.webp", "/tampilan/marcellus.woff2", "/tampilan/pita-hp2.webp"];
@@ -26,7 +26,8 @@ async function poRingkas() {
   } catch (e) { return null; }
 }
 const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
-async function pribadi() { try { const r = await (await caches.open("amarella-app")).match("/push-jenis"); return !!r && (await r.text()) === "shift"; } catch (e) { return false; } }
+/* HP pribadi ("shift" / "beli") tidak pernah memakai tulisan dan suara ORDER OUTLET, juga kalau server lambat atau tidak menjawab. */
+async function pribadi() { try { const r = await (await caches.open("amarella-app")).match("/push-jenis"); return r ? /^(shift|beli)$/.exec(await r.text()) : null; } catch (e) { return null; } }
 /* Pengingat shift = notifikasi biasa tanpa suara dan getar (permintaan pemilik 31 Des 2026). silent tidak boleh bersama vibrate (browser menolak). */
 const tampil = (title, body, tag, renotify) => self.registration.showNotification(title, { body, icon: "/icon-192.png", badge: "/favicon.png", tag, renotify, silent: true, data: { url: "/" } });
 self.addEventListener("push", e => {
@@ -35,8 +36,10 @@ self.addEventListener("push", e => {
     /* Tag = shiftnya, jadi shift yang sama tidak muncul dua kali di HP yang sama. */
     for (const s of shift) await tampil("\u{23F0} Shift Mulai Jam " + s.jam.replace(":", "."), HARI[new Date(s.tanggal + "T12:00:00").getDay()] + " \u00b7 " + s.shift + "\nKetuk untuk melihat jadwal.", "shift-" + s.tanggal + "-" + s.jam, false);
     if (shift.length && !(beli && beli.length)) return;
-    if (j && j.uji) return tampil("\u{23F0} Pengingat Shift Aktif", "HP ini akan mengingatkan Anda 1,5 jam sebelum shift dimulai.", "shift-uji", true);
-    if (j ? j.shift && !beli : await pribadi()) return tampil("\u{23F0} Pengingat Shift", "Ketuk untuk melihat jadwal Anda hari ini.", "shift-umum", true);
+    if (j && j.uji && !beli) return tampil("\u{23F0} Pengingat Shift Aktif", "HP ini akan mengingatkan Anda 1,5 jam sebelum shift dimulai.", "shift-uji", true);
+    const hp = !beli && !(po && po.length) ? await pribadi() : null;
+    if (hp && hp[0] === "beli" && !(j && j.shift)) return tampil("Amarella", "Ketuk untuk melihat kabar terbaru.", "shift-umum", true);
+    if (hp || (j && j.shift && !beli)) return tampil("\u{23F0} Pengingat Shift", "Ketuk untuk melihat jadwal Anda hari ini.", "shift-umum", true);
     let title = "\u{1F514} ORDER OUTLET MASUK", body = "Ada PO baru dari outlet. Ketuk untuk membuka dan menerima PO.";
     if (po && po.length) {
       const outs = [...new Set(po.map(x => x.outlet))];
