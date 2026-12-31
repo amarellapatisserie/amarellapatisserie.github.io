@@ -1,6 +1,6 @@
 /* Service worker Amarella: membuat situs bisa dipasang sebagai aplikasi. Data selalu diambil langsung dari internet;
  * kalau internet putus, halaman pembuka membuka salinan aplikasi (cache "amarella-app", diisi index.html). */
-const CACHE = "amarella-shell-v17";
+const CACHE = "amarella-shell-v18";
 const FILES = ["/", "/index.html", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/logo.png", "/tart.webp", "/favicon.png"];
 /* Gambar & huruf tampilan baru: supaya tampil juga tanpa internet. */
 const TAMPILAN = ["/tampilan/hanken.woff2", "/tampilan/ikon-bumbu.webp", "/tampilan/ikon-cake.webp", "/tampilan/ikon-cokelat.webp", "/tampilan/ikon-daging.webp", "/tampilan/ikon-gorengan.webp", "/tampilan/ikon-gula.webp", "/tampilan/ikon-jajan.webp", "/tampilan/ikon-keju.webp", "/tampilan/ikon-kemasan.webp", "/tampilan/ikon-kuker.webp", "/tampilan/ikon-lain.webp", "/tampilan/ikon-mentega.webp", "/tampilan/ikon-minum.webp", "/tampilan/ikon-pot.webp", "/tampilan/ikon-risol.webp", "/tampilan/ikon-roti.webp", "/tampilan/ikon-sayur.webp", "/tampilan/ikon-sl.webp", "/tampilan/ikon-susu.webp", "/tampilan/ikon-tart.webp", "/tampilan/ikon-telur.webp", "/tampilan/ikon-tepung.webp", "/tampilan/lemari-bahan.webp", "/tampilan/lemari-jadi.webp", "/tampilan/marcellus.woff2", "/tampilan/pita-hp2.webp"];
@@ -25,7 +25,7 @@ async function poRingkas() {
     clearTimeout(t); const j = await r.json(); return j;
   } catch (e) { return null; }
 }
-/* "09:00" -> "9", "08:30" -> "8.30". Teks pengingat sengaja hanya "Shift jam 9" (permintaan pemilik 31 Des 2026). */
+/* "09:00" -> "9", "08:30" -> "8.30". Teks pengingat sengaja hanya jam alarm + "Shift jam 9" (permintaan pemilik 31 Des 2026). */
 const jamTxt = j => { const [a, b] = String(j).split(":"); return Number(a) + (Number(b) ? "." + b : ""); };
 /* HP pribadi ("shift" / "beli") tidak pernah memakai tulisan dan suara ORDER OUTLET, juga kalau server lambat atau tidak menjawab. */
 async function pribadi() { try { const r = await (await caches.open("amarella-app")).match("/push-jenis"); return r ? /^(shift|beli)$/.exec(await r.text()) : null; } catch (e) { return null; } }
@@ -35,12 +35,12 @@ self.addEventListener("push", e => {
   e.waitUntil((async () => {
     const j = await poRingkas(), po = j && j.po, beli = j && j.beli, shift = (j && j.shift) || [];
     /* Tag = shiftnya, jadi shift yang sama tidak muncul dua kali di HP yang sama. */
-    for (const s of shift) await tampil("Shift jam " + jamTxt(s.jam), "", "shift-" + s.tanggal + "-" + s.jam, false);
+    for (const s of shift) await tampil("\u{23F0} Shift jam " + jamTxt(s.jam), "", "shift-" + s.tanggal + "-" + s.jam, false);
     if (shift.length && !(beli && beli.length)) return;
-    if (j && j.uji && !beli) return tampil("Shift jam 9", "", "shift-uji", true);
+    if (j && j.uji && !beli) return tampil("\u{23F0} Shift jam 9", "", "shift-uji", true);
     const hp = !beli && !(po && po.length) ? await pribadi() : null;
     if (hp && hp[0] === "beli" && !(j && j.shift)) return tampil("Amarella", "Ketuk untuk melihat kabar terbaru.", "shift-umum", true);
-    if (hp || (j && j.shift && !beli)) return tampil("Cek jadwal shift", "", "shift-umum", true);
+    if (hp || (j && j.shift && !beli)) return tampil("\u{23F0} Cek jadwal shift", "", "shift-umum", true);
     let title = "\u{1F514} ORDER OUTLET MASUK", body = "Ada PO baru dari outlet. Ketuk untuk membuka dan menerima PO.";
     if (po && po.length) {
       const outs = [...new Set(po.map(x => x.outlet))];
